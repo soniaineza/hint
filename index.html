@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code Trials</title>
+<meta name="claude:search" content="Code Trials is a browser coding challenge with eight AI-themed Python puzzles, from tokenizing text to byte pair encoding. Players write real Python in an in-page editor, run hidden tests, use hints at a cost and earn points. A host view ranks pasted result codes into a leaderboard. Similar to a coding bootcamp quiz, hackathon round or Advent of Code style game.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Plan: coral band header, white ground, ink text, teal accent for passes. Code panel always dark. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121217);--ink:light-dark(#17161c,#f2f0f5);--mute:light-dark(#5d5a66,#a9a5b4);--panel:light-dark(#f3f2f0,#1d1c24);--line:light-dark(#dedbe3,#2f2d38);--coral:#ff5a3c;--coralink:#1a0f0c;--teal:light-dark(#0a8075,#2fd1bf);--bad:light-dark(#c0262d,#ff7a7f);--code:#15141a;--codeink:#ece9f2}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sora,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0}
+button{font:inherit;cursor:pointer;border-radius:10px;min-height:44px;padding:0 18px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600}
+button.ghost{background:transparent;color:var(--ink)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,textarea:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+input,textarea{font-size:16px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-family:'JetBrains Mono',monospace;font-size:.9em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.band{background:var(--coral);color:var(--coralink)}
+.band .wrap{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;justify-content:space-between;padding-block:28px 24px}
+.band h1{font-size:clamp(34px,6vw,52px);font-weight:800;letter-spacing:-.02em}
+.band p{margin:8px 0 0;max-width:60ch;font-size:16px}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:var(--coralink);color:#fff;border-radius:12px;padding:8px 14px;min-width:96px}
+.stat b{display:block;font-size:24px;line-height:1.1}.stat span{font-size:13px;opacity:.8}
+</style>
+<header class="band">
+  <div class="wrap">
+    <div>
+      <h1>Code Trials</h1>
+      <p>Eight Python puzzles that build a tiny AI, piece by piece. Every answer is graded by hidden tests. Hints help, but they cost points.</p>
+    </div>
+    <div class="stats" aria-live="polite">
+      <div class="stat"><b id="sName">Guest</b><span>player</span></div>
+      <div class="stat"><b id="sScore">0</b><span>of 1400 pts</span></div>
+      <div class="stat"><b id="sSolved">0/8</b><span>solved</span></div>
+    </div>
+  </div>
+</header>
+
+<style>
+.game{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:24px;padding-block:24px}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+.map{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;position:relative}
+@media(max-width:860px){.map{flex-direction:row;overflow-x:auto;padding-bottom:6px}.map li{flex:none;width:170px}}
+.map button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:36px 1fr;gap:10px;align-items:center;width:100%;padding:10px 12px;border-radius:12px;border:2px solid transparent;min-height:56px}
+.map button:hover{background:var(--panel)}
+.map button[aria-current=true]{border-color:var(--ink);background:var(--panel)}
+.map button:focus-visible{outline:3px solid var(--coral)}
+.dot{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;border:2px solid var(--line);font-size:14px}
+.done .dot{background:var(--teal);border-color:var(--teal);color:var(--bg)}
+.boss .dot{border-color:var(--coral)}
+.map b{display:block;font-size:15px;line-height:1.2}.map small{color:var(--mute);font-size:13px}
+</style>
+<main class="wrap game">
+  <nav aria-label="Trials"><ul class="map" id="map"></ul></nav>
+
+<style>
+.work{display:flex;flex-direction:column;gap:16px}
+.tophead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+.tophead h2{font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.015em}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;border:1.5px solid var(--line);font-size:13px;color:var(--mute)}
+.story{color:var(--mute);margin:0;max-width:70ch}
+.task{background:var(--panel);border-radius:14px;padding:16px 18px}
+.task p{margin:0 0 8px}.task ul{margin:6px 0 0;padding-left:20px}
+.ex{font-family:'JetBrains Mono',monospace;font-size:14px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.editor{background:var(--code);border-radius:14px;overflow:hidden}
+.edbar{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;color:#a9a5b4;font-size:13px;border-bottom:1px solid #2a2832}
+#code{display:block;width:100%;min-height:300px;resize:vertical;border:0;background:var(--code);color:var(--codeink);font:15px/1.6 'JetBrains Mono',monospace;padding:14px 16px;tab-size:4;outline-offset:-3px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.actions .note{color:var(--mute);font-size:14px}
+.out{border:2px solid var(--line);border-radius:14px;padding:14px 16px;min-height:64px}
+.out h3{font-size:18px;margin-bottom:8px}
+.trow{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.trow:first-of-type{border-top:0}
+.ok{color:var(--teal);font-weight:700}.no{color:var(--bad);font-weight:700}
+.trow code{font-size:13px}.trow .d{color:var(--mute)}
+.stdout{background:var(--panel);border-radius:8px;padding:8px 10px;font:13px/1.5 'JetBrains Mono',monospace;white-space:pre-wrap;margin-top:8px}
+.hints{display:flex;flex-direction:column;gap:8px}
+.hint{background:var(--panel);border-left:4px solid var(--coral);border-radius:8px;padding:10px 14px;font-size:15px}
+.learn{border-left-color:var(--teal)}
+</style>
+  <section class="work" aria-live="polite">
+    <div class="tophead"><h2 id="tTitle">Loading</h2><span class="pill" id="tPts"></span></div>
+    <p class="story" id="tStory"></p>
+    <div class="task" id="tTask"></div>
+    <div class="editor">
+      <div class="edbar"><span>solution.py</span><span>Tab indents · Ctrl+Enter runs</span></div>
+      <label for="code" style="position:absolute;left:-9999px">Your Python solution</label>
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+    </div>
+    <div class="actions">
+      <button id="run" disabled>Loading Python…</button>
+      <button class="ghost" id="hintBtn">Show hint (−20%)</button>
+      <button class="ghost" id="reset">Reset code</button>
+      <span class="note" id="penalty"></span>
+    </div>
+    <div class="hints" id="hints"></div>
+    <div class="out" id="out"><span class="d" style="color:var(--mute)">Run your code to see the test results here.</span></div>
+  </section>
+</main>
+
+<style>
+.finish{background:var(--ink);color:var(--bg);padding-block:36px}
+.finish .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:760px){.finish .wrap{grid-template-columns:minmax(0,1fr)}}
+.finish h2{font-size:clamp(28px,4vw,40px)}
+.finish p{color:color-mix(in srgb,var(--bg) 75%,transparent);max-width:60ch}
+.finish input{width:100%;min-height:48px;border-radius:10px;border:2px solid var(--bg);background:transparent;color:var(--bg);padding:0 14px;font-family:inherit}
+.finish button{background:var(--coral);border-color:var(--coral);color:var(--coralink)}
+.code-out{font:14px/1.5 'JetBrains Mono',monospace;background:color-mix(in srgb,var(--bg) 10%,transparent);border-radius:10px;padding:12px 14px;margin:12px 0;overflow-wrap:anywhere}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+</style>
+<section class="finish" id="submit">
+  <div class="wrap">
+    <div>
+      <h2>Your result code</h2>
+      <p>Set your name, then copy your result code and send it to the host when time is up. The host pastes everyone's codes into the host view to get the final ranking.</p>
+      <label for="nameIn" style="font-size:14px">Your name</label>
+      <div class="row"><input id="nameIn" maxlength="30" placeholder="e.g. Aline M."><button id="saveName">Save</button></div>
+    </div>
+    <div>
+      <div class="code-out" id="resultCode">Solve a trial to get a code.</div>
+      <div class="row"><button id="copyCode">Copy result code</button><a href="#host" style="color:var(--bg);align-self:center">Host view</a></div>
+      <p id="copyMsg" style="font-size:14px;min-height:1.5em"></p>
+    </div>
+  </div>
+</section>
+
+<style>
+.host{padding-block:36px}
+.host h2{font-size:clamp(26px,3.5vw,36px);margin-bottom:8px}
+.host textarea{width:100%;min-height:140px;border:2px solid var(--line);border-radius:12px;padding:12px;background:var(--panel);color:var(--ink);font:14px/1.5 'JetBrains Mono',monospace}
+table{width:100%;border-collapse:collapse;margin-top:16px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n{font-variant-numeric:tabular-nums;font-weight:700}
+tr.first td{background:color-mix(in srgb,var(--coral) 14%,transparent)}
+</style>
+<section class="host wrap" id="host" hidden>
+  <h2>Host view: leaderboard</h2>
+  <p style="color:var(--mute);max-width:70ch">Paste the result codes your players sent, one per line (extra chat text is fine, codes are found automatically). Codes that were edited by hand show as invalid. Best code per name counts.</p>
+  <label for="hostIn" style="position:absolute;left:-9999px">Result codes</label>
+  <textarea id="hostIn" placeholder="CT1|Aline M.|1180|7|a3f9c2d1"></textarea>
+  <div class="row"><button id="rank">Rank players</button><a href="#" style="align-self:center;color:var(--ink)">Back to the game</a></div>
+  <table id="board" hidden><thead><tr><th>Rank</th><th>Name</th><th>Points</th><th>Solved</th><th>Check</th></tr></thead><tbody></tbody></table>
+</section>
+
+<style>
+footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mute);font-size:14px}
+footer ul{margin:6px 0 0;padding-left:20px}
+</style>
+<footer class="wrap">
+  <b style="color:var(--ink)">Rules</b>
+  <ul>
+    <li>Each trial pays its full points when every test passes. Each hint costs 20% of that trial; each failed run costs 5%. Penalties stop at 60%.</li>
+    <li>Code runs in your browser with real Python (Pyodide). No libraries needed, the standard library is enough. Progress is saved in this browser only.</li>
+    <li>Hidden tests check edge cases, so read every line of the task. Solving earlier trials first makes later ones easier.</li>
+  </ul>
+</footer>
+
+<script>
+{
+const TRIALS=[
+{id:'tok',name:'Tokenizer',pts:100,fn:'tokenize',
+story:'Nia, your tiny AI, cannot read sentences. Models read tokens. Teach her to break raw text into clean words.',
+task:`<p>Write <code>tokenize(text)</code> that returns a list of lowercase tokens.</p><ul><li>A token is a run of letters a to z or digits 0 to 9.</li><li>Everything else (spaces, punctuation, tabs, hyphens) separates tokens.</li><li>Empty text gives an empty list.</li></ul>`,
+ex:`tokenize("Hello, World!")   -> ['hello', 'world']\ntokenize("GPT-4 beat 3 tests") -> ['gpt', '4', 'beat', '3', 'tests']`,
+start:`def tokenize(text):\n    # your code here\n    pass\n`,
+hints:['Lowercase the whole string first, then scan it character by character, or use the re module.','re.findall(r"[a-z0-9]+", text.lower()) does the whole job in one line.'],
+learn:'Every language model starts here. Real models use subword tokenizers (you build one in the boss trial), but the idea is the same: text in, list of units out.',
+tests:[["tokenize('Hello, World!')",["hello","world"]],["tokenize('GPT-4 beat 3 tests')",["gpt","4","beat","3","tests"]],["tokenize('')",[],1],["tokenize('AI is cool... AI is FUN')",["ai","is","cool","ai","is","fun"],1],["tokenize('  spaces\\tand\\nnewlines ')",["spaces","and","newlines"],1],["tokenize('Kigali2026 rocks!!')",["kigali2026","rocks"],1]]},
+{id:'cnt',name:'Word counts',pts:100,fn:'word_counts',
+story:'Nia needs a vocabulary. Find the words she sees most often.',
+task:`<p>Write <code>word_counts(text, top_n)</code> returning the <code>top_n</code> most frequent tokens as a list of <code>(word, count)</code> pairs.</p><ul><li>Tokenize exactly like trial one (copy your function in).</li><li>Sort by count, highest first. Ties go in alphabetical order.</li><li>If there are fewer words than <code>top_n</code>, return them all.</li></ul>`,
+ex:`word_counts("the cat and the hat", 2) -> [('the', 2), ('and', 1)]\nword_counts("b a b a c", 3)           -> [('a', 2), ('b', 2), ('c', 1)]`,
+start:`def tokenize(text):\n    pass\n\ndef word_counts(text, top_n):\n    # your code here\n    pass\n`,
+hints:['A dict that maps word to count works. collections.Counter is even quicker.','sorted(items, key=lambda p: (-p[1], p[0])) sorts by count descending, then word ascending.'],
+learn:'Word frequencies power bag of words models, TF-IDF search and the vocabulary every tokenizer is built from.',
+tests:[["word_counts('the cat and the hat', 2)",[["the",2],["and",1]]],["word_counts('b a b a c', 3)",[["a",2],["b",2],["c",1]]],["word_counts('', 3)",[],1],["word_counts('AI ai Ai data', 1)",[["ai",3]],1],["word_counts('x y z', 10)",[["x",1],["y",1],["z",1]],1],["word_counts('data, Data! model model DATA', 2)",[["data",3],["model",2]],1]]},
+{id:'cos',name:'Similarity',pts:150,fn:'cosine',
+story:'Words become vectors of numbers. To know if two meanings are close, Nia measures the angle between them.',
+task:`<p>Write <code>cosine(a, b)</code>: the cosine similarity of two equal-length lists of numbers.</p><ul><li>Formula: dot(a, b) / (|a| × |b|), where |a| is the square root of the sum of squares.</li><li>If either vector is all zeros, return <code>0.0</code> (no crash).</li><li>Answers are checked to 6 decimal places.</li></ul>`,
+ex:`cosine([1, 0], [0, 1])       -> 0.0\ncosine([1, 2, 3], [1, 2, 3]) -> 1.0\ncosine([3, 4], [4, 3])       -> 0.96`,
+start:`import math\n\ndef cosine(a, b):\n    # your code here\n    pass\n`,
+hints:['dot = sum(x * y for x, y in zip(a, b)). Compute both lengths with math.sqrt.','Check if a length is 0 before dividing, and return 0.0 in that case.'],
+learn:'Cosine similarity is how semantic search and RAG systems find the documents closest in meaning to your question.',
+tests:[["cosine([1,0],[0,1])",0.0],["cosine([1,2,3],[1,2,3])",1.0],["cosine([3,4],[4,3])",0.96],["cosine([1,0],[-1,0])",-1.0,1],["cosine([0,0],[1,1])",0.0,1],["cosine([1,2,3],[4,5,6])",0.9746318461970762,1]],tol:1e-6},
+{id:'smx',name:'Softmax',pts:150,fn:'softmax',
+story:'Nia outputs raw scores. Softmax turns them into probabilities that add up to 1. Careful: big numbers can blow up.',
+task:`<p>Write <code>softmax(xs)</code> returning a list of probabilities.</p><ul><li>softmax(x)ᵢ = e^xᵢ / Σ e^xⱼ</li><li>It must work for huge inputs like <code>[1000, 1000]</code>, where <code>math.exp(1000)</code> overflows. Find the trick.</li><li>Checked to 6 decimal places.</li></ul>`,
+ex:`softmax([0, 0])    -> [0.5, 0.5]\nsoftmax([1, 2, 3]) -> [0.0900..., 0.2447..., 0.6652...]`,
+start:`import math\n\ndef softmax(xs):\n    # your code here\n    pass\n`,
+hints:['Subtracting the same number from every input does not change the softmax result.','Subtract max(xs) from each value before math.exp. The largest exponent becomes e^0 = 1.'],
+learn:'This exact trick runs inside every chatbot when it picks the next token. Numerical stability is a real engineering skill.',
+tests:[["softmax([0,0])",[0.5,0.5]],["softmax([1,2,3])",[0.09003057317038046,0.24472847105479764,0.6652409557748218]],["softmax([1000,1000,1000])",[0.333333333,0.333333333,0.333333333],1],["softmax([-1000,0])",[0.0,1.0],1],["softmax([5])",[1.0],1],["softmax([2,1,0.1])",[0.6590011388859679,0.24243297070471392,0.09856589040931818],1]],tol:1e-6},
+{id:'knn',name:'Nearest neighbours',pts:200,fn:'knn_predict',
+story:'Time for Nia to classify. Look at the k closest examples she has seen and let them vote.',
+task:`<p>Write <code>knn_predict(train, point, k)</code>.</p><ul><li><code>train</code> is a list of <code>((x, y), label)</code>. <code>point</code> is <code>(x, y)</code>.</li><li>Use straight-line (Euclidean) distance. Take the k nearest examples; the label with the most votes wins.</li><li>Tie in votes: the tied label whose example is closest to the point wins.</li></ul>`,
+ex:`T = [((0,0),'cat'), ((1,0),'cat'), ((0,1),'cat'),\n     ((5,5),'dog'), ((6,5),'dog'), ((5,6),'dog')]\nknn_predict(T, (0.5, 0.5), 3) -> 'cat'`,
+start:`import math\n\ndef knn_predict(train, point, k):\n    # your code here\n    pass\n`,
+hints:['Sort train by distance with sorted(train, key=lambda t: math.dist(t[0], point)) and keep the first k.','Count votes, find the top count, then walk the k nearest in order and return the first label with that top count.'],
+learn:'k-nearest neighbours is one of the oldest ML methods and is still used in recommendation and vector databases.',
+setup:"T=[((0,0),'cat'),((1,0),'cat'),((0,1),'cat'),((5,5),'dog'),((6,5),'dog'),((5,6),'dog')]\nT2=[((0,0),'a'),((2,0),'b'),((10,0),'a'),((3,0),'b')]",
+tests:[["knn_predict(T,(0.5,0.5),3)","cat"],["knn_predict(T,(5.5,5.5),3)","dog"],["knn_predict(T,(2,2),1)","cat",1],["knn_predict(T2,(0.9,0),2)","a",1],["knn_predict(T2,(1.2,0),2)","b",1],["knn_predict(T,(3,3),6)","dog",1]]},
+{id:'gd',name:'Gradient descent',pts:200,fn:'fit_line',
+story:'Now Nia learns from data, the way real models do: guess, measure the error, nudge, repeat.',
+task:`<p>Write <code>fit_line(xs, ys, lr, steps)</code> that fits <code>y = w·x + b</code> by gradient descent and returns <code>(w, b)</code>.</p><ul><li>Start with w = 0 and b = 0. Loss is mean squared error.</li><li>Each step: dw = (2/n) Σ (w·xᵢ + b − yᵢ)·xᵢ and db = (2/n) Σ (w·xᵢ + b − yᵢ). Then w −= lr·dw, b −= lr·db.</li><li>Run exactly <code>steps</code> steps. Checked to within 0.05.</li></ul>`,
+ex:`fit_line([0,1,2,3,4], [1,3,5,7,9], 0.05, 2000) -> (2.0, 1.0)`,
+start:`def fit_line(xs, ys, lr, steps):\n    w, b = 0.0, 0.0\n    # your code here\n    return (w, b)\n`,
+hints:['Compute both gradients using the old w and b, then update both. Do not update w before computing db.','Inside the loop: errors = [w*x + b - y for x, y in zip(xs, ys)], then build dw and db from errors.'],
+learn:'Swap the line for billions of weights and you have the training loop behind every neural network.',
+tests:[["fit_line([0,1,2,3,4],[1,3,5,7,9],0.05,2000)",[2.0,1.0]],["fit_line([-2,-1,0,1,2],[7,4,1,-2,-5],0.05,2000)",[-3.0,1.0],1],["fit_line([1,2,3,4,5,6],[2.1,3.9,6.2,7.8,10.1,12.0],0.02,3000)",[1.99142857,0.04666667],1],["fit_line([0,1],[5,5],0.1,0)",[0.0,0.0],1]],tol:0.05},
+{id:'f1',name:'Model report card',pts:200,fn:'report',
+story:'Is Nia any good? Accuracy can lie. Grade her the way data scientists do.',
+task:`<p>Write <code>report(y_true, y_pred, positive)</code> returning a dict with keys <code>'precision'</code>, <code>'recall'</code>, <code>'f1'</code>.</p><ul><li>precision = TP / (TP + FP), recall = TP / (TP + FN), f1 = 2·p·r / (p + r).</li><li><code>positive</code> says which label counts as positive (could be 1, or 'spam').</li><li>Any 0/0 becomes 0.0. Round each value to 3 decimals at the end.</li></ul>`,
+ex:`report([1,0,1,1], [1,0,0,1], 1)\n-> {'precision': 1.0, 'recall': 0.667, 'f1': 0.8}`,
+start:`def report(y_true, y_pred, positive):\n    # your code here\n    pass\n`,
+hints:['Loop with zip(y_true, y_pred). TP: both equal positive. FP: predicted positive, true is not. FN: true positive, predicted not.','Write a helper safe(a, b) that returns a / b, or 0.0 when b == 0. Compute f1 from the unrounded p and r.'],
+learn:'A spam filter that marks nothing as spam can still be 95% accurate. Precision and recall catch that.',
+tests:[["report([1,0,1,1],[1,0,0,1],1)",{precision:1.0,recall:0.667,f1:0.8}],["report([0,0],[0,0],1)",{precision:0.0,recall:0.0,f1:0.0},1],["report(['spam','ham','spam','ham','spam'],['spam','spam','ham','ham','spam'],'spam')",{precision:0.667,recall:0.667,f1:0.667},1],["report([1,1,1],[0,0,0],1)",{precision:0.0,recall:0.0,f1:0.0},1],["report([0,1,0,1],[1,1,1,1],1)",{precision:0.5,recall:1.0,f1:0.667},1]],tol:0.0005},
+{id:'bpe',name:'Boss: BPE tokenizer',pts:300,fn:'bpe_merges',boss:1,
+story:'The final trial. Real models like GPT do not split on spaces. They learn subword pieces with Byte Pair Encoding. Build its training loop.',
+task:`<p>Write <code>bpe_merges(words, n)</code> returning the list of new tokens learned, in order.</p><ul><li>Start by splitting every word into single characters.</li><li>Repeat up to n times: count every adjacent pair of tokens across all words (every occurrence counts). Pick the most frequent pair. On a tie, pick the pair that is smallest as a tuple, e.g. ('a','n') before ('n','a').</li><li>Merge that pair everywhere, scanning each word left to right without overlaps (so 'a','a','a','a' becomes 'aa','aa'). Record the joined token.</li><li>If no pairs are left, stop early.</li></ul>`,
+ex:`bpe_merges(['low', 'lower', 'lowest'], 3) -> ['lo', 'low', 'lowe']\nbpe_merges(['ab'], 5)                    -> ['ab']`,
+start:`def bpe_merges(words, n):\n    tokens = [list(w) for w in words]\n    learned = []\n    # your code here\n    return learned\n`,
+hints:['Use a dict of (left, right) to count. To break ties: best = min(p for p in counts if counts[p] == top).','To merge one word: walk with an index i. If tokens i and i+1 match the pair, append the joined token and jump by 2, otherwise append tokens[i] and step by 1.'],
+learn:'You just wrote the core of the tokenizer used by GPT style models. Congratulations, that is real AI engineering.',
+tests:[["bpe_merges(['low','lower','lowest'],3)",["lo","low","lowe"]],["bpe_merges(['ab'],5)",["ab"]],["bpe_merges(['banana','bandana'],4)",["an","ana","ban","banana"],1],["bpe_merges(['aaaa'],2)",["aa","aaaa"],1],["bpe_merges(['hug','pug','pun','bun','hugs'],5)",["ug","hug","un","bun","hugs"],1],["bpe_merges(['a','b'],2)",[],1]]}
+];
+const TOTAL=TRIALS.reduce((s,t)=>s+t.pts,0);
+const KEY='codetrials.v1';
+let st={name:'',cur:0,t:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.t)st=s}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const ts=id=>st.t[id]||(st.t[id]={code:null,hints:0,fails:0,solved:false,earned:0});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const pen=r=>Math.min(.6,r.hints*.2+r.fails*.05);
+const worth=(t,r)=>Math.round(t.pts*(1-pen(r)));
+
+function totals(){let sc=0,n=0;for(const t of TRIALS){const r=st.t[t.id];if(r&&r.solved){sc+=r.earned;n++}}return{sc,n}}
+function hash(s){let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(16).padStart(8,'0')}
+const SALT='wia-africa-trials';
+const clean=n=>n.replace(/[|\n\r]/g,' ').trim().slice(0,30);
+function resultCode(){const {sc,n}=totals();const nm=clean(st.name)||'Guest';return `CT1|${nm}|${sc}|${n}|${hash(nm+'|'+sc+'|'+n+'|'+SALT)}`}
+
+function renderTop(){const {sc,n}=totals();$('sName').textContent=clean(st.name)||'Guest';$('sScore').textContent=sc;$('sSolved').textContent=n+'/'+TRIALS.length;$('resultCode').textContent=n?resultCode():'Solve a trial to get a code.'}
+function renderMap(){
+  $('map').innerHTML=TRIALS.map((t,i)=>{const r=st.t[t.id];const done=r&&r.solved;
+  return `<li class="${done?'done':''} ${t.boss?'boss':''}"><button data-i="${i}" aria-current="${i===st.cur}"><span class="dot">${done?'✓':i+1}</span><span><b>${t.name}</b><small>${done?r.earned+' pts earned':t.pts+' pts'}</small></span></button></li>`}).join('')}
+function renderHints(){const t=TRIALS[st.cur],r=ts(t.id);
+  let h=t.hints.slice(0,r.hints).map((x,i)=>`<div class="hint"><b>Hint ${i+1}.</b> ${esc(x)}</div>`).join('');
+  if(r.solved)h+=`<div class="hint learn"><b>Why it matters.</b> ${esc(t.learn)}</div>`;
+  $('hints').innerHTML=h;
+  const left=t.hints.length-r.hints;
+  $('hintBtn').disabled=r.solved||left===0;
+  $('hintBtn').textContent=left?`Show hint (−20%) · ${left} left`:'No hints left';
+  $('penalty').textContent=r.solved?`Solved for ${r.earned} pts`:`Worth ${worth(t,r)} pts now`;
+}
+function renderTrial(){
+  const t=TRIALS[st.cur],r=ts(t.id);
+  $('tTitle').textContent=t.name;
+  $('tPts').textContent=(t.boss?'Boss · ':'Trial '+(st.cur+1)+' · ')+t.pts+' pts';
+  $('tStory').textContent=t.story;
+  $('tTask').innerHTML=t.task+`<div class="ex">${esc(t.ex)}</div>`;
+  $('code').value=r.code??t.start;
+  $('out').innerHTML='<span style="color:var(--mute)">Run your code to see the test results here.</span>';
+  renderHints();renderMap();
+}
+function go(i){st.cur=i;save();renderTrial();}
+
+$('map').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)});
+$('code').addEventListener('input',()=>{ts(TRIALS[st.cur].id).code=$('code').value;save()});
+$('code').addEventListener('keydown',e=>{
+  if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();const a=e.target,s=a.selectionStart;a.setRangeText('    ',s,a.selectionEnd,'end');a.dispatchEvent(new Event('input'))}
+  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}
+});
+$('reset').addEventListener('click',()=>{const t=TRIALS[st.cur];ts(t.id).code=null;save();$('code').value=t.start});
+$('hintBtn').addEventListener('click',()=>{const t=TRIALS[st.cur],r=ts(t.id);if(r.hints<t.hints.length&&!r.solved){r.hints++;save();renderHints()}});
+
+/* Python runner in a worker so infinite loops can be stopped */
+const HARNESS=`
+import json, traceback
+def _close(a,b,tol):
+    if isinstance(b,bool) or isinstance(a,bool): return a==b
+    if isinstance(b,(int,float)) and isinstance(a,(int,float)): return abs(a-b)<=tol
+    if isinstance(b,(list,tuple)) and isinstance(a,(list,tuple)): return len(a)==len(b) and all(_close(x,y,tol) for x,y in zip(a,b))
+    if isinstance(b,dict) and isinstance(a,dict): return set(a)==set(b) and all(_close(a[k],b[k],tol) for k in b)
+    return a==b
+_job=json.loads(JOB)
+_ns={}
+_res={"fatal":None,"tests":[]}
+try:
+    exec(_job["code"],_ns)
+except Exception as e:
+    _res["fatal"]=traceback.format_exc(limit=0).strip()
+if not _res["fatal"]:
+    if _job["fn"] not in _ns:
+        _res["fatal"]="NameError: you need a function called "+_job["fn"]
+    else:
+        exec(_job.get("setup") or "",_ns)
+        for t in _job["tests"]:
+            call,exp=t[0],t[1]
+            try:
+                got=eval(call,_ns)
+                _res["tests"].append({"ok":bool(_close(got,exp,_job["tol"])),"got":repr(got)})
+            except Exception as e:
+                _res["tests"].append({"ok":False,"got":type(e).__name__+": "+str(e)})
+json.dumps(_res)
+`;
+const WORKER=`importScripts('https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js');
+let py;const ready=loadPyodide().then(p=>{py=p;postMessage({t:'ready'})}).catch(e=>postMessage({t:'fail',e:String(e)}));
+onmessage=async ev=>{await ready;const out=[];py.setStdout({batched:s=>out.push(s)});py.setStderr({batched:s=>out.push(s)});
+try{py.globals.set('JOB',ev.data.job);const r=py.runPython(ev.data.h);postMessage({t:'done',res:JSON.parse(r),out:out.join('\\n')})}
+catch(e){postMessage({t:'done',res:{fatal:String(e).split('\\n').slice(-3).join('\\n'),tests:[]},out:out.join('\\n')})}}`;
+const wurl=URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'}));
+let w,ready=false,busy=false,timer;
+function boot(){ready=false;$('run').disabled=true;$('run').textContent='Loading Python…';
+  w=new Worker(wurl);
+  w.onmessage=e=>{const m=e.data;
+    if(m.t==='ready'){ready=true;$('run').disabled=false;$('run').textContent='Run tests'}
+    else if(m.t==='fail'){$('run').textContent='Python failed to load';$('out').innerHTML='<b class="no">Could not load Python.</b> Check your connection and reload the page.'}
+    else if(m.t==='done'){clearTimeout(timer);busy=false;$('run').disabled=false;$('run').textContent='Run tests';show(m.res,m.out)}};
+}
+boot();
+function run(){
+  if(!ready||busy)return;const t=TRIALS[st.cur];busy=true;$('run').disabled=true;$('run').textContent='Running…';
+  w.postMessage({h:HARNESS,job:JSON.stringify({code:$('code').value,fn:t.fn,setup:t.setup||'',tests:t.tests,tol:t.tol??0})});
+  timer=setTimeout(()=>{w.terminate();busy=false;fail(TRIALS[st.cur]);
+    $('out').innerHTML='<h3 class="no">Time limit hit</h3><p>Your code ran longer than 6 seconds. Look for a loop that never ends. Python is restarting…</p>';boot()},6000);
+}
+$('run').addEventListener('click',run);
+function fail(t){const r=ts(t.id);if(!r.solved){r.fails++;save();renderHints()}}
+function show(res,out){
+  const t=TRIALS[st.cur],r=ts(t.id);
+  const o=out?`<div class="stdout">${esc(out.slice(0,2000))}</div>`:'';
+  if(res.fatal){fail(t);$('out').innerHTML=`<h3 class="no">Your code did not run</h3><div class="stdout">${esc(res.fatal)}</div>${o}`;return}
+  const pass=res.tests.filter(x=>x.ok).length,all=pass===res.tests.length;
+  const rows=res.tests.map((x,i)=>{const tc=t.tests[i],hid=tc[2];
+    return `<div class="trow"><span class="${x.ok?'ok':'no'}">${x.ok?'✓':'✗'}</span><span>${hid?`<span class="d">Hidden test ${i+1}</span>`:`<code>${esc(tc[0])}</code>`}${!x.ok&&!hid?`<br><span class="d">expected</span> <code>${esc(JSON.stringify(tc[1]))}</code> <span class="d">got</span> <code>${esc(x.got)}</code>`:''}${!x.ok&&hid?` <span class="d">failed. Think about edge cases.</span>`:''}</span></div>`}).join('');
+  if(all&&!r.solved){r.solved=true;r.earned=worth(t,r);save()}
+  else if(!all)fail(t);
+  $('out').innerHTML=`<h3 class="${all?'ok':'no'}">${all?`All ${pass} tests passed. +${r.earned} pts`:`${pass} of ${res.tests.length} tests passed`}</h3>${rows}${o}${all&&st.cur<TRIALS.length-1?'<p><button id="next">Next trial</button></p>':''}${all&&totals().n===TRIALS.length?'<p class="ok">You cleared every trial. Copy your result code below and send it to the host.</p>':''}`;
+  const nx=$('next');if(nx)nx.addEventListener('click',()=>{go(st.cur+1);scrollTo({top:0})});
+  renderHints();renderMap();renderTop();
+}
+
+/* name + result code */
+$('nameIn').value=st.name;
+$('saveName').addEventListener('click',()=>{st.name=clean($('nameIn').value);save();renderTop();$('copyMsg').textContent='Name saved.'});
+$('copyCode').addEventListener('click',async()=>{
+  if(!clean(st.name)){$('copyMsg').textContent='Add your name first so the host knows who you are.';$('nameIn').focus();return}
+  if(!totals().n){$('copyMsg').textContent='Solve at least one trial first.';return}
+  try{await navigator.clipboard.writeText(resultCode());$('copyMsg').textContent='Copied. Paste it in the group chat or send it to the host.'}
+  catch(e){$('copyMsg').textContent='Copy was blocked. Select the code above and copy it by hand.'}
+});
+
+/* host view */
+function route(){const h=location.hash==='#host';$('host').hidden=!h;if(h)$('host').scrollIntoView()}
+addEventListener('hashchange',route);route();
+$('rank').addEventListener('click',()=>{
+  const best={};
+  for(const m of $('hostIn').value.matchAll(/CT1\|([^|\n]+)\|(\d+)\|(\d+)\|([0-9a-f]{8})/g)){
+    const [,nm,sc,n,h]=m;const ok=hash(nm+'|'+sc+'|'+n+'|'+SALT)===h&&+sc<=TOTAL&&+n<=TRIALS.length;
+    const k=nm.trim().toLowerCase();const row={nm:nm.trim(),sc:+sc,n:+n,ok};
+    if(!best[k]||(row.ok&&(!best[k].ok||row.sc>best[k].sc)))best[k]=row}
+  const rows=Object.values(best).sort((a,b)=>(b.ok-a.ok)||(b.sc-a.sc)||(b.n-a.n));
+  $('board').hidden=!rows.length;
+  $('board').querySelector('tbody').innerHTML=rows.length?rows.map((r,i)=>`<tr class="${i===0&&r.ok?'first':''}"><td class="n">${r.ok?i+1:'–'}</td><td>${esc(r.nm)}</td><td class="n">${r.sc}</td><td>${r.n}/${TRIALS.length}</td><td class="${r.ok?'ok':'no'}">${r.ok?'Valid':'Invalid'}</td></tr>`).join(''):'';
+  if(!rows.length){$('board').hidden=false;$('board').querySelector('tbody').innerHTML='<tr><td colspan="5">No result codes found.</td></tr>'}
+});
+
+renderTrial();renderTop();
+}
+</script>
+</body>
+</html>
