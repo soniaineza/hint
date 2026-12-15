@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join Women in AI Africa</title>
+<meta name="description" content="Sign up to Women in AI Africa, a community for African women learning and building in AI and tech.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121217);--ink:light-dark(#17161c,#f2f0f5);--mute:light-dark(#5d5a66,#a9a5b4);--panel:light-dark(#f3f2f0,#1d1c24);--line:light-dark(#d6d3dc,#34323e);--coral:#ff5a3c;--coralink:#1a0f0c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sora,system-ui,sans-serif}
+.band{background:var(--coral);color:var(--coralink);padding:36px 20px 30px}
+.band div,.wrap{max-width:640px;margin:0 auto}
+h1{font-size:clamp(32px,7vw,48px);line-height:1.05;margin:0 0 10px;font-weight:800;letter-spacing:-.02em}
+.band p{margin:0;max-width:52ch}
+.wrap{padding:28px 20px 48px}
+form{display:flex;flex-direction:column;gap:20px}
+label,legend{font-weight:600;font-size:15px;display:block;margin-bottom:6px}
+.opt{font-weight:400;color:var(--mute);font-size:13px}
+input[type=text],input[type=email],input[type=tel],select{width:100%;min-height:48px;font:inherit;font-size:16px;padding:0 14px;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+fieldset{border:0;padding:0;margin:0}
+.checks{display:grid;gap:8px}
+.checks label{display:flex;gap:10px;align-items:center;font-weight:400;margin:0;min-height:44px;padding:0 12px;border:2px solid var(--line);border-radius:12px;background:var(--panel)}
+.checks input{width:20px;height:20px;accent-color:var(--coral)}
+button{min-height:52px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font:inherit;font-weight:700;font-size:17px;cursor:pointer}
+.small{font-size:13px;color:var(--mute)}
+.hp{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<header class="band"><div>
+  <h1>Join Women in AI Africa</h1>
+  <p>A community for African women learning, building and growing in AI and tech. Beginners are welcome. It takes one minute.</p>
+</div></header>
+
+<main class="wrap">
+<form action="https://formsubmit.co/inezasonia124@gmail.com" method="POST">
+  <input type="hidden" name="_subject" value="New sign-up: Women in AI Africa">
+  <input type="hidden" name="_template" value="table">
+  <input type="hidden" name="_captcha" value="false">
+  <input type="hidden" name="_next" value="https://soniaineza.github.io/hint/thanks.html">
+  <input type="hidden" name="_autoresponse" value="Thank you for joining Women in AI Africa! We are glad you are here. Watch the WhatsApp group for our challenges, learning resources and events. Try our first challenge, Code Trials: https://soniaineza.github.io/hint">
+  <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+  <div><label for="name">Full name</label><input id="name" name="Full name" type="text" required autocomplete="name"></div>
+  <div><label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="email"></div>
+  <div><label for="wa">WhatsApp number <span class="opt">(optional)</span></label><input id="wa" name="WhatsApp" type="tel" autocomplete="tel" placeholder="+250 7…"></div>
+  <div><label for="country">Country</label><input id="country" name="Country" type="text" required autocomplete="country-name"></div>
+  <div><label for="level">Where are you in your AI journey?</label>
+    <select id="level" name="Level" required>
+      <option value="">Choose one</option>
+      <option>Just curious, never coded</option>
+      <option>Learning the basics</option>
+      <option>I can build small projects</option>
+      <option>I work in tech already</option>
+    </select></div>
+  <fieldset><legend>What do you want from the community? <span class="opt">(pick any)</span></legend>
+    <div class="checks">
+      <label><input type="checkbox" name="Wants[]" value="Beginner lessons"> Beginner lessons</label>
+      <label><input type="checkbox" name="Wants[]" value="Coding challenges"> Coding challenges</label>
+      <label><input type="checkbox" name="Wants[]" value="Jobs and internships"> Jobs and internships</label>
+      <label><input type="checkbox" name="Wants[]" value="Mentorship"> Mentorship</label>
+      <label><input type="checkbox" name="Wants[]" value="Events in Kigali"> Events in Kigali</label>
+    </div></fieldset>
+  <div class="checks"><label><input type="checkbox" name="Consent" value="Yes" required> I agree that Women in AI Africa can contact me about community activities.</label></div>
+  <button type="submit">Sign me up</button>
+  <p class="small">Your details are only used to run the community and are never sold or shared.</p>
+</form>
+</main>
+</body>
+</html>
